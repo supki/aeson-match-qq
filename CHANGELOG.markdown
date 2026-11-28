@@ -4,7 +4,7 @@
   * Replaced dependency `haskell-src-meta` with `ghc-hs-meta` (https://github.com/supki/aeson-match-qq/pull/45)
   * Added string interpolation syntax (https://github.com/supki/aeson-match-qq/pull/48)
   * Changed how captures are returned. `match` now returns `Captures names` instead of a `HashMap`, where `names` is a sorted type-level list containing the names of the named holes in a matcher.
-  * Provided `get` and `getJson` for capture lookup.
+  * Provided `extractValue` and `extractDecoded` for capture lookup.
   * Required named holes to be unique throughout a matcher.
 
 1.9.0

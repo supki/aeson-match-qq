@@ -31,7 +31,7 @@ Holes are placeholders that match anything:
 
 `[qq| {foo: _} |]` matches any object that has the `foo` property.
 
-A matcher returns JSON values, referenced by named holes as `Captures names`, indexed by their names at the type level. Enable `-XTypeApplications` to look up captures by name with `get` or `getJson`:
+A matcher returns JSON values, referenced by named holes as `Captures names`, indexed by their names at the type level. Enable `-XTypeApplications` to look up captures by name with `extractValue` or `extractDecoded`:
 
 ```haskell
 {-# LANGUAGE DataKinds #-}
@@ -52,11 +52,11 @@ matcher =
 
 -- lookup up the raw Aeson.Value
 extractName :: Aeson.Value -> Either (NonEmpty Error) Aeson.Value
-extractName document = get @"name" <$> match matcher document
+extractName document = extractValue @"name" <$> match matcher document
 
 -- lookup any type that implements `Aeson.FromJSON`
 extractAge :: Captures '["age", "name"] -> Either String Int
-extractAge = getJson @"age"
+extractAge = extractDecoded @"age"
 ```
 
 In `Captures names`, the names appear in ascending order. Each named hole must be unique throughout a matcher; this is checked at compile time. Anonymous `_` holes may be repeated and are not captured.

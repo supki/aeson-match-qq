@@ -14,7 +14,7 @@
 -}
 --
 -- This example shows how to extract data from JSON documents using aeson-match-qq
--- with hspec-wai and decode a named capture with getJson.
+-- with hspec-wai and decode a named capture with extractValue and extractDecoded.
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE ImportQualifiedPost #-}
 {-# LANGUAGE OverloadedStrings #-}

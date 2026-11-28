@@ -89,7 +89,7 @@ qq = QuasiQuoter
   reifyEnabledExtensions =
     filterM isExtEnabled [minBound .. maxBound]
 
--- | Look up a capture using visible type application: @getJson \@"name" captures@.
+-- | Look up a capture using visible type application: @extractDecoded \@"name" captures@.
 extractDecoded
   :: forall name names r
    . (HasCapture name names, Aeson.FromJSON r)
