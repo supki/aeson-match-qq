@@ -12,23 +12,24 @@
 --
 -- Inspired by https://blog.drewolson.org/easy-json
 {-# LANGUAGE DataKinds #-}
+{-# LANGUAGE ImportQualifiedPost #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TypeApplications #-}
 {-# OPTIONS_GHC -Wall #-}
 module Main (main) where
 
-import           Aeson.Match.QQ (Matcher, getJson, match, qq)
-import qualified Data.Aeson as Aeson
-import           Data.Aeson.QQ (aesonQQ)
-import           Data.Text (Text)
+import Aeson.Match.QQ (Matcher, qq, match, extractDecoded)
+import Data.Aeson qualified as Aeson
+import Aeson.Value.QQ qualified as Value (qq)
+import Data.Text (Text)
 
 
 main :: IO ()
 main =
   case match matcher value of
     Right matched
-      | Right hobby <- getJson @"firstHobbyName" matched ->
+      | Right hobby <- extractDecoded @"firstHobbyName" matched ->
         print (hobby :: Text)
     _ ->
       error "sometimes, matchers fail"
@@ -52,7 +53,7 @@ matcher =
 
 value :: Aeson.Value
 value =
-  [aesonQQ|
+  [Value.qq|
     { "foo": "Hello"
     , "bar": 1
     , "baz": "More stuff"

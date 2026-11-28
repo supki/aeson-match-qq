@@ -84,9 +84,10 @@ test-suite spec
   build-depends:
       aeson
     , aeson-match-qq
-    , aeson-qq
+    , aeson-value-qq
     , base >=4.14 && <5
     , hspec
+    , hspec-wai
     , template-haskell
     , text
     , unordered-containers

@@ -3,7 +3,14 @@
 # For more information, please see the documentation at:
 #   https://docs.haskellstack.org/en/stable/topics/lock_files
 
-packages: []
+packages:
+- completed:
+    hackage: aeson-value-qq-1.0.0@sha256:8d57e6bfaf5398438b49833e2a054cf6a497a80102a299f147718f80847c9c04,1879
+    pantry-tree:
+      sha256: 8173c6921dc282e7649ea55d3f9ca31efecf62a8d0192d6dd9a0a1f7a92b29c4
+      size: 650
+  original:
+    hackage: aeson-value-qq-1.0.0
 snapshots:
 - completed:
     sha256: 7e724f347d5969cb5e8dde9f9aae30996e3231c29d1dafd45f21f1700d4c4fcb

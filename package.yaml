@@ -49,9 +49,10 @@ tests:
       - hspec-discover
     dependencies:
       - aeson
-      - aeson-qq
+      - aeson-value-qq
       - aeson-match-qq
       - hspec
+      - hspec-wai
       - template-haskell
       - text
       - unordered-containers

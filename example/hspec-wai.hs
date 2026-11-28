@@ -14,18 +14,19 @@
 --
 -- This example shows how to integrate aeson-match-qq with hspec-wai.
 {-# LANGUAGE DataKinds #-}
+{-# LANGUAGE ImportQualifiedPost #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# OPTIONS_GHC -Wall #-}
 module Main (main) where
 
-import           Aeson.Match.QQ (Matcher, match, prettyError, qq)
-import qualified Data.Aeson as Aeson
-import           Data.Aeson.QQ (aesonQQ)
-import           Network.HTTP.Types (ok200)
-import           Network.Wai (Application, responseLBS)
-import           Test.Hspec (Spec, hspec, it)
-import           Test.Hspec.Wai
+import Aeson.Match.QQ (Matcher, match, prettyError, qq)
+import Aeson.Value.QQ qualified as Value (qq)
+import Data.Aeson qualified as Aeson
+import Network.HTTP.Types (ok200)
+import Network.Wai (Application, responseLBS)
+import Test.Hspec (Spec, hspec, it)
+import Test.Hspec.Wai
 
 
 main :: IO ()
@@ -42,7 +43,7 @@ spec =
               (unordered)
               [ { "name": "Drew"
                 , "hobbies":
-                  [ { "name": _firstHobbyName }
+                  [ { "name": _drew's-first-hobby's-name }
                   , ...
                   ]
                 }
@@ -57,12 +58,15 @@ matchJson :: Matcher names -> MatchBody
 matchJson val = MatchBody matcher
  where
   matcher _headers body = do
-    let Just json = Aeson.decode body
-    case match val json of
-      Left failures ->
-        pure (pp failures)
-      Right _ ->
-        Nothing
+    case Aeson.decode body of
+      Just json ->
+        case match val json of
+          Left failures ->
+            Just (pp failures)
+          Right _ ->
+            Nothing
+      Nothing ->
+        Just "response body is not a JSON document"
    where
     pp failures =
       foldMap (\err -> prettyError err <> "\n") failures
@@ -73,7 +77,7 @@ app _req resf =
 
 value :: Aeson.Value
 value =
-  [aesonQQ|
+  [Value.qq|
     { "foo": "Hello"
     , "bar": 1
     , "baz": "More stuff"

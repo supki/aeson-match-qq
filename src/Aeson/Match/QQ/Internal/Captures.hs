@@ -16,7 +16,7 @@
 module Aeson.Match.QQ.Internal.Captures
   ( Captures(..)
   , HasCapture
-  , get
+  , extractValue
   ) where
 
 import Data.Aeson qualified as Aeson
@@ -37,8 +37,8 @@ type HasCapture name names = CaptureAt (CapturePosition name names) names
 
 
 -- | Look up a capture using visible type application: @get \@"name" captures@.
-get :: forall name names. HasCapture name names => Captures names -> Aeson.Value
-get = captureAt @(CapturePosition name names)
+extractValue :: forall name names. HasCapture name names => Captures names -> Aeson.Value
+extractValue = captureAt @(CapturePosition name names)
 
 
 data Position = Here | There Position

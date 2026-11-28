@@ -9,7 +9,7 @@
 module Aeson.Match.QQSpec (spec) where
 
 import Data.Aeson qualified as Aeson
-import Data.Aeson.QQ (aesonQQ)
+import Aeson.Value.QQ qualified as Value (qq)
 import Data.Either (isLeft)
 import Data.List.NonEmpty (NonEmpty(..))
 import Data.HashMap.Strict qualified as HashMap
@@ -30,100 +30,100 @@ spec = do
       text =
         fromString . show
     it "specs" $ do
-      [qq| _ |] `shouldMatch` [aesonQQ| {foo: 4, bar: 7} |]
-      [qq| _ : any |] `shouldMatch` [aesonQQ| {foo: 4, bar: 7} |]
-      [qq| null |] `shouldMatch` [aesonQQ| null |]
-      [qq| true |] `shouldMatch` [aesonQQ| true |]
-      [qq| false |] `shouldMatch` [aesonQQ| false |]
-      [qq| 4 |] `shouldMatch` [aesonQQ| 4 |]
-      [qq| "foo" |] `shouldMatch` [aesonQQ| "foo" |]
-      [qq| (ci) "foo" |] `shouldMatch` [aesonQQ| "Foo" |]
-      [qq| "" |] `shouldMatch` [aesonQQ| "" |]
-      [qq| "foo#{text 4}" |] `shouldMatch` [aesonQQ| "foo4" |]
-      [qq| "#{text 7}bar" |] `shouldMatch` [aesonQQ| "7bar" |]
-      [qq| "#{text 4}#{text 7}" |] `shouldMatch` [aesonQQ| "47" |]
-      [qq| (ci) "foo#{text 4}" |] `shouldMatch` [aesonQQ| "FOO4" |]
-      [qq| (ci) "foo#{\"bar\"}" |] `shouldMatch` [aesonQQ| "FoObAr" |]
-      [qq| [1, 2, 3] |] `shouldMatch` [aesonQQ| [1, 2, 3] |]
-      [qq| [1, _ : number, 3, ...] |] `shouldMatch` [aesonQQ| [1, 2, 3, 4] |]
-      [qq| [1, _ : string] |] `shouldMatch` [aesonQQ| [1, "foo"] |]
-      [qq| [1, _ : ci-string] |] `shouldMatch` [aesonQQ| [1, "foo"] |]
-      [qq| [1, _ : unordered-array] |] `shouldMatch` [aesonQQ| [1, ["foo"]] |]
-      [qq| (unordered) [] |] `shouldMatch` [aesonQQ| [] |]
-      [qq| (unordered) [1, 2, 3] |] `shouldMatch` [aesonQQ| [1, 2, 3] |]
-      [qq| (unordered) [1, 2, 3] |] `shouldMatch` [aesonQQ| [2, 3, 1] |]
-      [qq| (unordered) [1, 2, 2] |] `shouldMatch` [aesonQQ| [2, 2, 1] |]
-      [qq| (unordered) [1, _, 2] |] `shouldMatch` [aesonQQ| [2, 2, 1] |]
-      [qq| (unordered) [1, 2, ...] |] `shouldMatch` [aesonQQ| [2, 3, 1] |]
-      [qq| (unordered) [1, 2, ...] |] `shouldMatch` [aesonQQ| [2, 2, 1] |]
-      [qq| {foo: 4, bar: 7} |] `shouldMatch` [aesonQQ| {foo: 4, bar: 7} |]
-      [qq| {foo: 4, bar: 7, ...} |] `shouldMatch` [aesonQQ| {foo: 4, bar: 7, baz: 11} |]
-      [qq| #{1 + 2 :: Int} |] `shouldMatch` [aesonQQ| 3 |]
-      [qq| {foo: _ : number, bar: 7} |] `shouldMatch` [aesonQQ| {foo: 4, bar: 7} |]
-      [qq| {foo: _ : number?, bar: 7} |] `shouldMatch` [aesonQQ| {foo: null, bar: 7} |]
+      [qq| _ |] `shouldMatch` [Value.qq| {foo: 4, bar: 7} |]
+      [qq| _ : any |] `shouldMatch` [Value.qq| {foo: 4, bar: 7} |]
+      [qq| null |] `shouldMatch` [Value.qq| null |]
+      [qq| true |] `shouldMatch` [Value.qq| true |]
+      [qq| false |] `shouldMatch` [Value.qq| false |]
+      [qq| 4 |] `shouldMatch` [Value.qq| 4 |]
+      [qq| "foo" |] `shouldMatch` [Value.qq| "foo" |]
+      [qq| (ci) "foo" |] `shouldMatch` [Value.qq| "Foo" |]
+      [qq| "" |] `shouldMatch` [Value.qq| "" |]
+      [qq| "foo#{text 4}" |] `shouldMatch` [Value.qq| "foo4" |]
+      [qq| "#{text 7}bar" |] `shouldMatch` [Value.qq| "7bar" |]
+      [qq| "#{text 4}#{text 7}" |] `shouldMatch` [Value.qq| "47" |]
+      [qq| (ci) "foo#{text 4}" |] `shouldMatch` [Value.qq| "FOO4" |]
+      [qq| (ci) "foo#{\"bar\"}" |] `shouldMatch` [Value.qq| "FoObAr" |]
+      [qq| [1, 2, 3] |] `shouldMatch` [Value.qq| [1, 2, 3] |]
+      [qq| [1, _ : number, 3, ...] |] `shouldMatch` [Value.qq| [1, 2, 3, 4] |]
+      [qq| [1, _ : string] |] `shouldMatch` [Value.qq| [1, "foo"] |]
+      [qq| [1, _ : ci-string] |] `shouldMatch` [Value.qq| [1, "foo"] |]
+      [qq| [1, _ : unordered-array] |] `shouldMatch` [Value.qq| [1, ["foo"]] |]
+      [qq| (unordered) [] |] `shouldMatch` [Value.qq| [] |]
+      [qq| (unordered) [1, 2, 3] |] `shouldMatch` [Value.qq| [1, 2, 3] |]
+      [qq| (unordered) [1, 2, 3] |] `shouldMatch` [Value.qq| [2, 3, 1] |]
+      [qq| (unordered) [1, 2, 2] |] `shouldMatch` [Value.qq| [2, 2, 1] |]
+      [qq| (unordered) [1, _, 2] |] `shouldMatch` [Value.qq| [2, 2, 1] |]
+      [qq| (unordered) [1, 2, ...] |] `shouldMatch` [Value.qq| [2, 3, 1] |]
+      [qq| (unordered) [1, 2, ...] |] `shouldMatch` [Value.qq| [2, 2, 1] |]
+      [qq| {foo: 4, bar: 7} |] `shouldMatch` [Value.qq| {foo: 4, bar: 7} |]
+      [qq| {foo: 4, bar: 7, ...} |] `shouldMatch` [Value.qq| {foo: 4, bar: 7, baz: 11} |]
+      [qq| #{1 + 2 :: Int} |] `shouldMatch` [Value.qq| 3 |]
+      [qq| {foo: _ : number, bar: 7} |] `shouldMatch` [Value.qq| {foo: 4, bar: 7} |]
+      [qq| {foo: _ : number?, bar: 7} |] `shouldMatch` [Value.qq| {foo: null, bar: 7} |]
 
-      [qq| null |] `shouldNotMatch` [aesonQQ| 4 |]
-      [qq| true |] `shouldNotMatch` [aesonQQ| false |]
-      [qq| false |] `shouldNotMatch` [aesonQQ| true |]
-      [qq| 4 |] `shouldNotMatch` [aesonQQ| 7 |]
-      [qq| "foo" |] `shouldNotMatch` [aesonQQ| "bar" |]
-      [qq| (ci) "foo" |] `shouldNotMatch` [aesonQQ| "Bar" |]
-      [qq| [1, 2, 3] |] `shouldNotMatch` [aesonQQ| [1, 2, 3, 4] |]
-      [qq| [1, 2, 3, ...] |] `shouldNotMatch` [aesonQQ| [1, 2] |]
-      [qq| [1, _ : string] |] `shouldNotMatch` [aesonQQ| [1, 2] |]
-      [qq| [1, 2, 3, ...] |] `shouldNotMatch` [aesonQQ| [1, 2, 4] |]
-      [qq| (unordered) [1, 2, 3] |] `shouldNotMatch` [aesonQQ| [1, 2, 4] |]
-      [qq| (unordered) [1, 2, 3, 4] |] `shouldNotMatch` [aesonQQ| [1, 2, 3] |]
-      [qq| (unordered) [1, 2] |] `shouldNotMatch` [aesonQQ| [1, 2, 2] |]
-      [qq| {foo: 4, bar: 7} |] `shouldNotMatch` [aesonQQ| {foo: 7, bar: 4} |]
-      [qq| {foo: 4, bar: 7} |] `shouldNotMatch` [aesonQQ| {foo: 4, baz: 7} |]
-      [qq| {foo: 4, bar: 7, ...} |] `shouldNotMatch` [aesonQQ| {foo: 4, baz: 11} |]
-      [qq| #{1 + 2 :: Int} |] `shouldNotMatch` [aesonQQ| 4 |]
-      [qq| {foo: _ : number, bar: 7} |] `shouldNotMatch` [aesonQQ| {foo: "foo", bar: 7} |]
-      [qq| {foo: _ : number, bar: 7} |] `shouldNotMatch` [aesonQQ| {foo: null, bar: 7} |]
+      [qq| null |] `shouldNotMatch` [Value.qq| 4 |]
+      [qq| true |] `shouldNotMatch` [Value.qq| false |]
+      [qq| false |] `shouldNotMatch` [Value.qq| true |]
+      [qq| 4 |] `shouldNotMatch` [Value.qq| 7 |]
+      [qq| "foo" |] `shouldNotMatch` [Value.qq| "bar" |]
+      [qq| (ci) "foo" |] `shouldNotMatch` [Value.qq| "Bar" |]
+      [qq| [1, 2, 3] |] `shouldNotMatch` [Value.qq| [1, 2, 3, 4] |]
+      [qq| [1, 2, 3, ...] |] `shouldNotMatch` [Value.qq| [1, 2] |]
+      [qq| [1, _ : string] |] `shouldNotMatch` [Value.qq| [1, 2] |]
+      [qq| [1, 2, 3, ...] |] `shouldNotMatch` [Value.qq| [1, 2, 4] |]
+      [qq| (unordered) [1, 2, 3] |] `shouldNotMatch` [Value.qq| [1, 2, 4] |]
+      [qq| (unordered) [1, 2, 3, 4] |] `shouldNotMatch` [Value.qq| [1, 2, 3] |]
+      [qq| (unordered) [1, 2] |] `shouldNotMatch` [Value.qq| [1, 2, 2] |]
+      [qq| {foo: 4, bar: 7} |] `shouldNotMatch` [Value.qq| {foo: 7, bar: 4} |]
+      [qq| {foo: 4, bar: 7} |] `shouldNotMatch` [Value.qq| {foo: 4, baz: 7} |]
+      [qq| {foo: 4, bar: 7, ...} |] `shouldNotMatch` [Value.qq| {foo: 4, baz: 11} |]
+      [qq| #{1 + 2 :: Int} |] `shouldNotMatch` [Value.qq| 4 |]
+      [qq| {foo: _ : number, bar: 7} |] `shouldNotMatch` [Value.qq| {foo: "foo", bar: 7} |]
+      [qq| {foo: _ : number, bar: 7} |] `shouldNotMatch` [Value.qq| {foo: null, bar: 7} |]
       [qq|
         { foo: _ : string
         , bar: 7
-        } |] `shouldNotMatch` [aesonQQ| {foo: null, bar: 7} |]
-      [qq| {foo: 4, foo: 7} |] `shouldNotMatch` [aesonQQ| {foo: 4} |]
-      [qq| {foo: 4, foo: 7} |] `shouldNotMatch` [aesonQQ| {foo: 7} |]
+        } |] `shouldNotMatch` [Value.qq| {foo: null, bar: 7} |]
+      [qq| {foo: 4, foo: 7} |] `shouldNotMatch` [Value.qq| {foo: 4} |]
+      [qq| {foo: 4, foo: 7} |] `shouldNotMatch` [Value.qq| {foo: 7} |]
 
     it "paths" $ do
-      match [qq| {foo: {bar: {baz: [1, 4]}}} |] [aesonQQ| {foo: {bar: {baz: [1, 7]}}} |] `shouldBe`
+      match [qq| {foo: {bar: {baz: [1, 4]}}} |] [Value.qq| {foo: {bar: {baz: [1, 7]}}} |] `shouldBe`
         throwE (Mismatch MkMismatch
           { path = ["foo", "bar", "baz", Idx 1]
           , matcher = [AST.qq| 4 |]
-          , given = [aesonQQ| 7 |]
+          , given = [Value.qq| 7 |]
           })
 
     context "named holes" $ do
       it "matches" $
-        match [qq| {foo: _hole} |] [aesonQQ| {foo: {bar: {baz: [1, 4]}}} |] `shouldBe`
-          pure (CCons [aesonQQ| {bar: {baz: [1, 4]}} |] CEmpty)
+        match [qq| {foo: _hole} |] [Value.qq| {foo: {bar: {baz: [1, 4]}}} |] `shouldBe`
+          pure (CCons [Value.qq| {bar: {baz: [1, 4]}} |] CEmpty)
 
       it "supports named lookup and JSON decoding through the public API" $ do
         let userMatcher :: Matcher '["age", "name"]
             userMatcher = [qq| {name: _name : string, age: _age : number} |]
-            result = match userMatcher [aesonQQ| {name: "Ada", age: 37} |]
-        fmap (get @"name") result `shouldBe` Right (Aeson.String "Ada")
-        fmap (getJson @"age") result `shouldBe` Right (Right (37 :: Int))
+            result = match userMatcher [Value.qq| {name: "Ada", age: 37} |]
+        fmap (extractValue @"name") result `shouldBe` Right (Aeson.String "Ada")
+        fmap (extractDecoded @"age") result `shouldBe` Right (Right (37 :: Int))
 
       context "unordered array" $
         it "matches" $ do
-          match [qq| (unordered) [1, _hole] |] [aesonQQ| [2, 1] |] `shouldBe`
-            pure (CCons [aesonQQ| 2 |] CEmpty)
-          match [qq| (unordered) [{foo: _hole}, ...] |] [aesonQQ| [{foo: 2}, 1] |] `shouldBe`
-            pure (CCons [aesonQQ| 2 |] CEmpty)
+          match [qq| (unordered) [1, _hole] |] [Value.qq| [2, 1] |] `shouldBe`
+            pure (CCons [Value.qq| 2 |] CEmpty)
+          match [qq| (unordered) [{foo: _hole}, ...] |] [Value.qq| [{foo: 2}, 1] |] `shouldBe`
+            pure (CCons [Value.qq| 2 |] CEmpty)
 
       context "duplicate keys" $ do
         it "matches" $ do
-          match [qq| {foo: _name, foo: 4} |] [aesonQQ| {foo: 4} |] `shouldBe`
-            pure (CCons [aesonQQ| 4 |] CEmpty)
-          match [qq| {foo: [_a, 7], foo: [4, _b]} |] [aesonQQ| {foo: [4, 7]} |] `shouldBe`
-            pure (CCons [aesonQQ| 4 |] (CCons [aesonQQ| 7 |] CEmpty))
+          match [qq| {foo: _name, foo: 4} |] [Value.qq| {foo: 4} |] `shouldBe`
+            pure (CCons [Value.qq| 4 |] CEmpty)
+          match [qq| {foo: [_a, 7], foo: [4, _b]} |] [Value.qq| {foo: [4, 7]} |] `shouldBe`
+            pure (CCons [Value.qq| 4 |] (CCons [Value.qq| 7 |] CEmpty))
 
         it "doesn't match" $ do
-          match [qq| {foo: _name, foo: 7} |] [aesonQQ| {foo: 4} |] `shouldBe`
+          match [qq| {foo: _name, foo: 7} |] [Value.qq| {foo: 4} |] `shouldBe`
             throwE (Mismatch MkMismatch
               { path = [Key "foo"]
               , matcher = [AST.qq| 7 |]
@@ -133,12 +133,12 @@ spec = do
   describe "repro" $ do
     -- https://github.com/supki/aeson-match-qq/issues/7
     it "#7" $ do
-      match [qq| {foo: _} |] [aesonQQ| {} |] `shouldBe`
+      match [qq| {foo: _} |] [Value.qq| {} |] `shouldBe`
         throwE (MissingPathElem MkMissingPathElem
           { path = []
           , missing = "foo"
           })
-      match [qq| [_] |] [aesonQQ| [] |] `shouldBe`
+      match [qq| [_] |] [Value.qq| [] |] `shouldBe`
         throwE (MissingPathElem MkMissingPathElem
           { path = []
           , missing = Idx 0
@@ -167,19 +167,19 @@ spec = do
 
     -- https://github.com/supki/aeson-match-qq/issues/13
     it "#13" $
-      [qq| "Слава Україні" |] `shouldMatch` [aesonQQ| "Слава Україні" |]
+      [qq| "Слава Україні" |] `shouldMatch` [Value.qq| "Слава Україні" |]
 
     -- https://github.com/supki/aeson-match-qq/issues/18
     it "#18" $ do
       -- string ~ string
-      match [qq| "foo" |] [aesonQQ| "bar" |] `shouldBe`
+      match [qq| "foo" |] [Value.qq| "bar" |] `shouldBe`
         throwE (Mismatch MkMismatch
           { path = []
           , matcher = String "foo"
           , given = Aeson.String "bar"
           })
       -- string !~ number
-      match [qq| "foo" |] [aesonQQ| 4 |] `shouldBe`
+      match [qq| "foo" |] [Value.qq| 4 |] `shouldBe`
         throwE (Mistype MkTypeMismatch
           { path = []
           , expected = StringT
@@ -187,7 +187,7 @@ spec = do
           , given = Aeson.Number 4
           })
       -- string !~ null
-      match [qq| "foo" |] [aesonQQ| null |] `shouldBe`
+      match [qq| "foo" |] [Value.qq| null |] `shouldBe`
         throwE (Mistype MkTypeMismatch
           { path = []
           , expected = StringT
@@ -195,7 +195,7 @@ spec = do
           , given = Aeson.Null
           })
       -- null !~ number
-      match [qq| null |] [aesonQQ| 4 |] `shouldBe`
+      match [qq| null |] [Value.qq| 4 |] `shouldBe`
         throwE (Mismatch MkMismatch
           { path = []
           , matcher = Null
@@ -207,14 +207,14 @@ spec = do
       match [qq|
         { foo: _hole
         }
-      |] [aesonQQ| {foo: {bar: {baz: [1, 4]}}} |] `shouldBe`
-        pure (CCons [aesonQQ| {bar: {baz: [1, 4]}} |] CEmpty)
+      |] [Value.qq| {foo: {bar: {baz: [1, 4]}}} |] `shouldBe`
+        pure (CCons [Value.qq| {bar: {baz: [1, 4]}} |] CEmpty)
 
     -- https://github.com/supki/aeson-match-qq/issues/28
     it "#28" $ do
       let
         Left (err :| _) =
-          match [qq| [{foo: 4, bar: 7}] |] [aesonQQ| {foo: 4, bar: 7}|]
+          match [qq| [{foo: 4, bar: 7}] |] [Value.qq| {foo: 4, bar: 7}|]
       prettyError err `shouldBe`
           "   error: type of value does not match\n\
           \expected: array\n\

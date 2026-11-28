@@ -9,8 +9,8 @@ module Aeson.Match.QQ
   , Matcher
   , Captures(..)
   , HasCapture
-  , get
-  , getJson
+  , extractValue
+  , extractDecoded
 
   , Error(..)
   , TypeMismatch(..)
@@ -43,7 +43,7 @@ import Text.PrettyPrint qualified as PP (render)
 import Text.PrettyPrint.HughesPJClass qualified as PP (Pretty(..))
 
 import Aeson.Match.QQ.Internal.Box (Box(..), Array, Object)
-import Aeson.Match.QQ.Internal.Captures (Captures(..), HasCapture, get)
+import Aeson.Match.QQ.Internal.Captures (Captures(..), HasCapture, extractValue)
 import Aeson.Match.QQ.Internal.Match
   ( Error(..)
   , TypeMismatch(..)
@@ -90,13 +90,13 @@ qq = QuasiQuoter
     filterM isExtEnabled [minBound .. maxBound]
 
 -- | Look up a capture using visible type application: @getJson \@"name" captures@.
-getJson
+extractDecoded
   :: forall name names r
    . (HasCapture name names, Aeson.FromJSON r)
   => Captures names
   -> Either String r
-getJson =
-  Aeson.parseEither Aeson.parseJSON . get @name
+extractDecoded =
+  Aeson.parseEither Aeson.parseJSON . extractValue @name
 
 -- | Pretty print an 'Error'.
 prettyError :: Error -> String

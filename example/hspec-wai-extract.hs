@@ -3,7 +3,7 @@
     --resolver lts-23.28
     script
     --package aeson
-    --package aeson-qq
+    --package aeson-value-qq
     --package hspec
     --package hspec-wai
     --package http-types
@@ -16,21 +16,30 @@
 -- This example shows how to extract data from JSON documents using aeson-match-qq
 -- with hspec-wai and decode a named capture with getJson.
 {-# LANGUAGE DataKinds #-}
+{-# LANGUAGE ImportQualifiedPost #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TypeApplications #-}
 {-# OPTIONS_GHC -Wall #-}
 module Main (main) where
 
-import           Aeson.Match.QQ (Captures, Matcher, getJson, match, prettyError, qq)
-import qualified Data.Aeson as Aeson
-import           Data.Aeson.QQ (aesonQQ)
-import           Data.Text (Text)
-import           Network.HTTP.Types (ok200)
-import           Network.Wai (Application, responseLBS)
-import           Network.Wai.Test (SResponse, simpleBody)
-import           Test.Hspec (Spec, hspec, it, shouldBe)
-import           Test.Hspec.Wai
+import Aeson.Match.QQ
+  ( Matcher
+  , Captures
+  , qq
+  , match
+  , extractValue
+  , extractDecoded
+  , prettyError
+  )
+import Aeson.Value.QQ qualified as Value (qq)
+import Data.Aeson qualified as Aeson
+import Data.Text (Text)
+import Network.HTTP.Types (ok200)
+import Network.Wai (Application, responseLBS)
+import Network.Wai.Test (SResponse, simpleBody)
+import Test.Hspec (Spec, hspec, it, shouldBe)
+import Test.Hspec.Wai
 
 
 main :: IO ()
@@ -48,7 +57,7 @@ spec =
               (unordered)
               [ { "name": "Drew"
                 , "hobbies":
-                  [ { "name": _firstHobbyName }
+                  [ { "name": _drew's-first-hobby's-name }
                   , ...
                   ]
                 }
@@ -58,7 +67,8 @@ spec =
             }
           |]
         )
-      liftIO (getJson @"firstHobbyName" captures `shouldBe` Right ("bridge" :: Text))
+      liftIO (extractValue @"drew's-first-hobby's-name" captures `shouldBe` Aeson.String "bridge")
+      liftIO (extractDecoded @"drew's-first-hobby's-name" captures `shouldBe` Right ("bridge" :: Text))
 
 shouldMatchJson
   :: WaiSession st SResponse
@@ -78,12 +88,15 @@ matchJson :: Matcher names -> MatchBody
 matchJson val = MatchBody matcher
  where
   matcher _headers body = do
-    let Just json = Aeson.decode body
-    case match val json of
-      Left failures ->
-        pure (pp failures)
-      Right _ ->
-        Nothing
+    case Aeson.decode body of
+      Just json ->
+        case match val json of
+          Left failures ->
+            Just (pp failures)
+          Right _ ->
+            Nothing
+      Nothing ->
+        Just "response body is not a JSON document"
    where
     pp failures =
       foldMap (\err -> prettyError err <> "\n") failures
@@ -94,7 +107,7 @@ app _req resf =
 
 value :: Aeson.Value
 value =
-  [aesonQQ|
+  [Value.qq|
     { "foo": "Hello"
     , "bar": 1
     , "baz": "More stuff"
