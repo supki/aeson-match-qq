@@ -1,12 +1,16 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE GeneralisedNewtypeDeriving #-}
 {-# LANGUAGE OverloadedLists #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 module Aeson.Match.QQSpec (spec) where
 
 import Data.Aeson qualified as Aeson
 import Data.Aeson.QQ (aesonQQ)
+import Data.Either (isLeft)
 import Data.List.NonEmpty (NonEmpty(..))
 import Data.HashMap.Strict qualified as HashMap
 import Data.String (fromString)
@@ -14,6 +18,8 @@ import Data.Text (Text)
 import Test.Hspec
 
 import Aeson.Match.QQ
+
+import SpecHelper.NoCaptureQQ qualified as AST (qq)
 
 
 spec :: Spec
@@ -86,34 +92,41 @@ spec = do
       match [qq| {foo: {bar: {baz: [1, 4]}}} |] [aesonQQ| {foo: {bar: {baz: [1, 7]}}} |] `shouldBe`
         throwE (Mismatch MkMismatch
           { path = ["foo", "bar", "baz", Idx 1]
-          , matcher = [qq| 4 |]
+          , matcher = [AST.qq| 4 |]
           , given = [aesonQQ| 7 |]
           })
 
     context "named holes" $ do
       it "matches" $
         match [qq| {foo: _hole} |] [aesonQQ| {foo: {bar: {baz: [1, 4]}}} |] `shouldBe`
-          pure (HashMap.singleton "hole" [aesonQQ| {bar: {baz: [1, 4]}} |])
+          pure (CCons [aesonQQ| {bar: {baz: [1, 4]}} |] CEmpty)
+
+      it "supports named lookup and JSON decoding through the public API" $ do
+        let userMatcher :: Matcher '["age", "name"]
+            userMatcher = [qq| {name: _name : string, age: _age : number} |]
+            result = match userMatcher [aesonQQ| {name: "Ada", age: 37} |]
+        fmap (get @"name") result `shouldBe` Right (Aeson.String "Ada")
+        fmap (getJson @"age") result `shouldBe` Right (Right (37 :: Int))
 
       context "unordered array" $
         it "matches" $ do
           match [qq| (unordered) [1, _hole] |] [aesonQQ| [2, 1] |] `shouldBe`
-            pure (HashMap.singleton "hole" [aesonQQ| 2 |])
+            pure (CCons [aesonQQ| 2 |] CEmpty)
           match [qq| (unordered) [{foo: _hole}, ...] |] [aesonQQ| [{foo: 2}, 1] |] `shouldBe`
-            pure (HashMap.singleton "hole" [aesonQQ| 2 |])
+            pure (CCons [aesonQQ| 2 |] CEmpty)
 
       context "duplicate keys" $ do
         it "matches" $ do
           match [qq| {foo: _name, foo: 4} |] [aesonQQ| {foo: 4} |] `shouldBe`
-            pure (HashMap.singleton "name" [aesonQQ| 4 |])
+            pure (CCons [aesonQQ| 4 |] CEmpty)
           match [qq| {foo: [_a, 7], foo: [4, _b]} |] [aesonQQ| {foo: [4, 7]} |] `shouldBe`
-            pure [("a", [aesonQQ| 4 |]), ("b", [aesonQQ| 7 |])]
+            pure (CCons [aesonQQ| 4 |] (CCons [aesonQQ| 7 |] CEmpty))
 
         it "doesn't match" $ do
           match [qq| {foo: _name, foo: 7} |] [aesonQQ| {foo: 4} |] `shouldBe`
             throwE (Mismatch MkMismatch
               { path = [Key "foo"]
-              , matcher = [qq| 7 |]
+              , matcher = [AST.qq| 7 |]
               , given = Aeson.Number 4
               })
 
@@ -133,13 +146,13 @@ spec = do
 
     -- https://github.com/supki/aeson-match-qq/issues/10
     it "#10" $ do
-      [qq| {foo: []} |] `shouldBe`
+      [AST.qq| {foo: []} |] `shouldBe`
         Object
           (Box
             { values = [("foo", [Array (Box {values = [], extra = False})])]
             , extra = False
             })
-      [qq| [{}] |] `shouldBe`
+      [AST.qq| [{}] |] `shouldBe`
         Array
           (Box
             { values = [Object (Box {values = [], extra = False})]
@@ -148,9 +161,9 @@ spec = do
 
     -- https://github.com/supki/aeson-match-qq/issues/12
     it "#12" $ do
-      [qq| [ ... ] |] `shouldBe` [qq| _ : array |]
-      [qq| (unordered) [ ... ] |] `shouldBe` [qq| _ : unordered-array |]
-      [qq| { ... } |] `shouldBe` [qq| _ : object |]
+      [AST.qq| [ ... ] |] `shouldBe` [AST.qq| _ : array |]
+      [AST.qq| (unordered) [ ... ] |] `shouldBe` [AST.qq| _ : unordered-array |]
+      [AST.qq| { ... } |] `shouldBe` [AST.qq| _ : object |]
 
     -- https://github.com/supki/aeson-match-qq/issues/13
     it "#13" $
@@ -195,7 +208,7 @@ spec = do
         { foo: _hole
         }
       |] [aesonQQ| {foo: {bar: {baz: [1, 4]}}} |] `shouldBe`
-        pure (HashMap.singleton "hole" [aesonQQ| {bar: {baz: [1, 4]}} |])
+        pure (CCons [aesonQQ| {bar: {baz: [1, 4]}} |] CEmpty)
 
     -- https://github.com/supki/aeson-match-qq/issues/28
     it "#28" $ do
@@ -289,13 +302,13 @@ instance Aeson.ToJSON a => Aeson.ToJSON (ToEncoding a) where
   toEncoding =
     Aeson.toEncoding . unToEncoding
 
-shouldMatch :: HasCallStack => Matcher -> Aeson.Value -> Expectation
+shouldMatch :: HasCallStack => Matcher names -> Aeson.Value -> Expectation
 shouldMatch a b =
-  match a b `shouldBe` pure mempty
+  fmap (const ()) (match a b) `shouldBe` Right ()
 
-shouldNotMatch :: HasCallStack => Matcher -> Aeson.Value -> Expectation
+shouldNotMatch :: HasCallStack => Matcher names -> Aeson.Value -> Expectation
 shouldNotMatch a b =
-  match a b `shouldNotBe` pure mempty
+  match a b `shouldSatisfy` isLeft
 
 throwE :: e -> Either (NonEmpty e) a
 throwE =

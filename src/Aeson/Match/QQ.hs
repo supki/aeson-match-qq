@@ -1,7 +1,16 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE DuplicateRecordFields #-}
+{-# LANGUAGE FlexibleContexts #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications #-}
 module Aeson.Match.QQ
   ( match
   , qq
+  , Matcher
+  , Captures(..)
+  , HasCapture
+  , get
+  , getJson
 
   , Error(..)
   , TypeMismatch(..)
@@ -11,7 +20,7 @@ module Aeson.Match.QQ
   , ExtraObjectValues(..)
   , prettyError
 
-  , Matcher(..)
+  , MatcherAST(..)
   , Array
   , Object
   , Box(..)
@@ -23,6 +32,9 @@ module Aeson.Match.QQ
   ) where
 
 import Control.Monad (filterM)
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Types qualified as Aeson (parseEither)
+import Data.List.NonEmpty (NonEmpty)
 import Data.String (IsString(..))
 import Data.Text.Encoding qualified as Text
 import Language.Haskell.TH.Quote (QuasiQuoter(..))
@@ -31,9 +43,9 @@ import Text.PrettyPrint qualified as PP (render)
 import Text.PrettyPrint.HughesPJClass qualified as PP (Pretty(..))
 
 import Aeson.Match.QQ.Internal.Box (Box(..), Array, Object)
+import Aeson.Match.QQ.Internal.Captures (Captures(..), HasCapture, get)
 import Aeson.Match.QQ.Internal.Match
-  ( match
-  , Error(..)
+  ( Error(..)
   , TypeMismatch(..)
   , Mismatch(..)
   , MissingPathElem(..)
@@ -43,20 +55,29 @@ import Aeson.Match.QQ.Internal.Match
   , PathElem(..)
   )
 import Aeson.Match.QQ.Internal.Parse (parse)
-import Aeson.Match.QQ.Internal.Value (Matcher(..), quote)
+import Aeson.Match.QQ.Internal.Value (MatcherAST(..))
 import Aeson.Match.QQ.Internal.Type (Type(..))
+import Aeson.Match.QQ.Internal.Matcher (Matcher, quoteMatcher)
+import Aeson.Match.QQ.Internal.Matcher qualified as Matcher
 
 
--- | Construct a 'Matcher'.
+-- | Match a JSON value, returning hole captures indexed by their names.
+match
+  :: Matcher names
+  -> Aeson.Value
+  -> Either (NonEmpty Error) (Captures names)
+match = Matcher.match
+
+-- | Construct a 'Matcher'. Requires @DataKinds@ and @QuasiQuotes@ at the use site.
 qq :: QuasiQuoter
 qq = QuasiQuoter
   { quoteExp = \str -> do
       exts <- reifyEnabledExtensions
       case parse exts (Text.encodeUtf8 (fromString str)) of
         Left err ->
-          error ("Aeson.Match.QQ.qq: " ++ err)
+          fail ("Aeson.Match.QQ.qq: " ++ err)
         Right val ->
-          quote val
+          quoteMatcher val
   , quotePat =
       \_ -> error "Aeson.Match.QQ.qq: no quotePat"
   , quoteType =
@@ -67,6 +88,15 @@ qq = QuasiQuoter
  where
   reifyEnabledExtensions =
     filterM isExtEnabled [minBound .. maxBound]
+
+-- | Look up a capture using visible type application: @getJson \@"name" captures@.
+getJson
+  :: forall name names r
+   . (HasCapture name names, Aeson.FromJSON r)
+  => Captures names
+  -> Either String r
+getJson =
+  Aeson.parseEither Aeson.parseJSON . get @name
 
 -- | Pretty print an 'Error'.
 prettyError :: Error -> String

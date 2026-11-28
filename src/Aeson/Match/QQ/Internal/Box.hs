@@ -17,7 +17,7 @@ data Box a = Box
   { values :: a
   , extra  :: Bool
     -- ^ Are extra elements, not specifically mentioned by
-    -- the 'Matcher', allowed in the 'Value'?
+    -- the matcher, allowed in the JSON value?
   } deriving (Show, Eq, Functor)
 
 type Array a = Box (Vector a)

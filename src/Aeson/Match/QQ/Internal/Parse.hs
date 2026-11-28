@@ -61,7 +61,7 @@ data StringFrag
   | Interpolate Exp
     deriving (Show, Eq)
 
--- | An 'attoparsec' parser for a 'Matcher'.
+-- | An 'attoparsec' parser for a matcher.
 --
 -- /Note:/ consumes spaces before and after the matcher.
 parse :: [Haskell.Extension] -> ByteString -> Either String Parsed
@@ -264,7 +264,7 @@ object exts = do
         spaces
         _ <- Atto.word8 CloseCurlyBracketP
         pure $ Object Box
-          { values = HashMap.fromList acc
+          { values = HashMap.fromListWith (<>) acc
           , extra = True
           }
       _ -> do

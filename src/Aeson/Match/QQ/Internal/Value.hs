@@ -7,7 +7,7 @@
 {-# LANGUAGE StrictData #-}
 {-# LANGUAGE TemplateHaskell #-}
 module Aeson.Match.QQ.Internal.Value
-  ( Matcher(..)
+  ( MatcherAST(..)
   , embed
   , quote
   ) where
@@ -37,28 +37,26 @@ import Aeson.Match.QQ.Internal.Parse qualified as Parsed
 import Aeson.Match.QQ.Internal.Type (Type)
 
 
--- | A value constructed using 'qq' that attempts to match
--- a JSON document.
-data Matcher
+-- | The matcher AST used by the matching engine and error reports.
+data MatcherAST
   = Null
   | Bool Bool
   | Number Scientific
   | String Text
   | StringCI (CI Text)
     -- ^ Case-insensitive strings
-  | Array (Array Matcher)
-  | ArrayUO (Array Matcher)
+  | Array (Array MatcherAST)
+  | ArrayUO (Array MatcherAST)
     -- ^ Unordered arrays
-  | Object (Object Matcher)
+  | Object (Object MatcherAST)
   | Var Text
-    -- ^ Unless the name of the variable is '_', then
-    -- the value is returned to the user in a 'HashMap'.
-  | Sig Type Bool Matcher
+    -- ^ A hole. The empty name is anonymous; named holes contribute captures.
+  | Sig Type Bool MatcherAST
   | Ext Aeson.Value
-    -- ^ External values spliced into a 'Matcher' using the `#{}` syntax
+    -- ^ External values spliced into a 'MatcherAST' using the `#{}` syntax
     deriving (Show, Eq)
 
--- | It may be tempting to make this the 'Lift' instance for 'Matcher', but I don't
+-- | It may be tempting to make this the 'Lift' instance for 'MatcherAST', but I don't
 -- think it would be correct. We can get a lot from re-using 'Lift' machinery: namely,
 -- we can cpmpletely bypass manual 'Exp' construction. But, fundamentally, 'Lift' is
 -- for "serializing" Haskell values and it is not what we are attempting here.
@@ -122,7 +120,7 @@ quote = \case
   Parsed.Ext exp ->
     [| Ext (toJSONE $(pure exp)) |]
 
-embed :: Aeson.Value -> Matcher
+embed :: Aeson.Value -> MatcherAST
 embed = \case
   Aeson.Null ->
     Null

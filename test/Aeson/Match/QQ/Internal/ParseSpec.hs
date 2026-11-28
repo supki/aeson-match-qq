@@ -9,11 +9,81 @@ module Aeson.Match.QQ.Internal.ParseSpec (spec) where
 import Data.Aeson qualified as Aeson
 import Test.Hspec
 
-import Aeson.Match.QQ
+import Aeson.Match.QQ hiding (qq)
+import Aeson.Match.QQ.Internal.Parse.CollectNames
+  ( CollectNamesError(..)
+  , collectNames
+  )
+
+import SpecHelper.NoCaptureQQ (qq)
 
 
 spec :: Spec
 spec = do
+  describe "collectNames" $ do
+    let
+      collect input = do
+        let
+          Right parsed =
+            parse [] input
+        collectNames parsed
+
+    it "a top-level hole" $
+      collect "_name" `shouldBe` Right ["name"]
+
+    it "nested arrays, objects, and signatures" $
+      collect "{z: [_z : string?, {a: _a}], b: (unordered) [_b : number, ...]}"
+        `shouldBe` Right ["a", "b", "z"]
+
+    it "repeated object keys" $ do
+      collect "{a: _first, a: _second}" `shouldBe` Right ["first", "second"]
+      collect "{a: _first, a: _second, ...}" `shouldBe` Right ["first", "second"]
+
+    it "quoted names and treats names as case-sensitive" $
+      collect "_\"a fancy-name\""
+        `shouldBe` Right ["a fancy-name"]
+
+    it "case-sensitive" $
+      collect "[_Name, _name]"
+        `shouldBe` Right ["Name", "name"]
+
+    it "empty and spread-only containers" $
+      collect "[[], {}, (unordered) [], [...], {...}, (unordered) [...]]"
+        `shouldBe` Right []
+
+    it "ignores anonymous holes" $
+      collect "[_, _ : string?, {a: _, b: (unordered) [_, ...]}, ...]"
+        `shouldBe` Right []
+
+    it "ignores literals, interpolation, and object keys" $
+      collect "{_key: [null, true, 1, \"_name\", (ci) \"_name\", #{value}, \"#{value}\"]}"
+        `shouldBe` Right []
+
+    context "duplicates" $ do
+      it "in arrays" $
+        collect "[_name, _name]" `shouldBe`
+          Left (DuplicateHoleName "name")
+
+      it "in unordered arrays" $
+        collect "(unordered) [_name, _name]" `shouldBe`
+          Left (DuplicateHoleName "name")
+
+      it "across object keys" $
+        collect "{a: _name, b: _name}" `shouldBe`
+          Left (DuplicateHoleName "name")
+
+      it "under the same object key" $
+        collect "{a: _name, a: _name}" `shouldBe`
+          Left (DuplicateHoleName "name")
+
+      it "under the same key with a spread" $
+        collect "{a: _name, a: _name, ...}" `shouldBe`
+          Left (DuplicateHoleName "name")
+
+      it "across nested branches" $
+        collect "[{a: _name : number}, (unordered) [_name : string]]" `shouldBe`
+          Left (DuplicateHoleName "name")
+
   it "specs" $ do
     [qq| _ |] `shouldBe` Sig AnyT False (Var "")
     [qq| _hole |] `shouldBe` Sig AnyT False (Var "hole")

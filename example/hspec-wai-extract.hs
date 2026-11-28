@@ -1,47 +1,31 @@
 #!/usr/bin/env stack
 {- stack
-    --resolver lts-18.28
+    --resolver lts-23.28
     script
     --package aeson
     --package aeson-qq
     --package hspec
     --package hspec-wai
     --package http-types
-    --package tagged
     --package text
-    --package unordered-containers
     --package wai
     --package wai-extra
     --package aeson-match-qq
 -}
 --
 -- This example shows how to extract data from JSON documents using aeson-match-qq
--- with hspec-wai. It uses ~some~ a lot of type-fuckery to get a clean-ish syntax
--- for extractions, which is completely unnecessary in the real world but looks cool.
+-- with hspec-wai and decode a named capture with getJson.
 {-# LANGUAGE DataKinds #-}
-{-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE PartialTypeSignatures #-}
-{-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE QuasiQuotes #-}
-{-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
-{-# LANGUAGE ViewPatterns #-}
 {-# OPTIONS_GHC -Wall #-}
 module Main (main) where
 
-import           Aeson.Match.QQ (Matcher, match, qq)
+import           Aeson.Match.QQ (Captures, Matcher, getJson, match, prettyError, qq)
 import qualified Data.Aeson as Aeson
 import           Data.Aeson.QQ (aesonQQ)
-import           Data.HashMap.Strict (HashMap)
-import qualified Data.HashMap.Strict as HashMap
-import           Data.Proxy (Proxy(..))
-import           Data.String (fromString)
-import           Data.Tagged (Tagged(..))
 import           Data.Text (Text)
-import qualified Data.Text.Lazy as Text.Lazy
-import qualified Data.Text.Lazy.Encoding as Text.Lazy
-import           GHC.TypeLits (Symbol, KnownSymbol, symbolVal)
 import           Network.HTTP.Types (ok200)
 import           Network.Wai (Application, responseLBS)
 import           Network.Wai.Test (SResponse, simpleBody)
@@ -57,7 +41,7 @@ spec :: Spec
 spec =
   with (pure app) $
     it "matches JSON and extracts data from it" $ do
-      Get firstHobbyName <- get "/" `shouldMatchJson`
+      captures <- get "/" `shouldMatchJson`
         ( 200
         , [qq|
             { "people":
@@ -74,13 +58,12 @@ spec =
             }
           |]
         )
-      let _ = firstHobbyName :: Tagged "firstHobbyName" _
-      liftIO (firstHobbyName `shouldBe` Tagged "bridge")
+      liftIO (getJson @"firstHobbyName" captures `shouldBe` Right ("bridge" :: Text))
 
 shouldMatchJson
   :: WaiSession st SResponse
-  -> (Int, Matcher Aeson.Value)
-  -> WaiSession st (HashMap Text Aeson.Value)
+  -> (Int, Matcher names)
+  -> WaiSession st (Captures names)
 action `shouldMatchJson` (code, matcher) = do
   res <- action
   pure res `shouldRespondWith` 200
@@ -91,7 +74,7 @@ action `shouldMatchJson` (code, matcher) = do
       Right x = match matcher val
   pure x
 
-matchJson :: Matcher Aeson.Value -> MatchBody
+matchJson :: Matcher names -> MatchBody
 matchJson val = MatchBody matcher
  where
   matcher _headers body = do
@@ -103,13 +86,7 @@ matchJson val = MatchBody matcher
         Nothing
    where
     pp failures =
-      foldMap (\line -> line <> "\n") $
-        fmap (Text.Lazy.unpack . Text.Lazy.decodeUtf8 . Aeson.encode) failures
-
-pattern Get
-  :: forall (key :: Symbol). KnownSymbol key => Tagged key Text -> HashMap Text Aeson.Value
-pattern Get id <-
-  (HashMap.lookup (fromString (symbolVal (Proxy @key))) -> Just (Aeson.String (Tagged -> id)))
+      foldMap (\err -> prettyError err <> "\n") failures
 
 app :: Application
 app _req resf =
