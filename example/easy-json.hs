@@ -1,37 +1,39 @@
 #!/usr/bin/env stack
 {- stack
-    --resolver lts-18.28
+    --resolver lts-23.28
     script
     --package aeson
     --package aeson-qq
-    --package unordered-containers
+    --package text
     --package aeson-match-qq
 -}
 --
 -- This example shows how to extract some data from a nested JSON value.
 --
 -- Inspired by https://blog.drewolson.org/easy-json
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE TypeApplications #-}
 {-# OPTIONS_GHC -Wall #-}
 module Main (main) where
 
-import           Aeson.Match.QQ (Matcher, match, qq)
+import           Aeson.Match.QQ (Matcher, getJson, match, qq)
 import qualified Data.Aeson as Aeson
 import           Data.Aeson.QQ (aesonQQ)
-import qualified Data.HashMap.Strict as HashMap
+import           Data.Text (Text)
 
 
 main :: IO ()
 main =
   case match matcher value of
     Right matched
-      | Just (Aeson.String hobby) <- HashMap.lookup "firstHobbyName" matched ->
-        print hobby
+      | Right hobby <- getJson @"firstHobbyName" matched ->
+        print (hobby :: Text)
     _ ->
       error "sometimes, matchers fail"
 
-matcher :: Matcher Aeson.Value
+matcher :: Matcher '["firstHobbyName"]
 matcher =
   [qq|
     { "people":

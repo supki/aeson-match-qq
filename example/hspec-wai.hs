@@ -1,6 +1,6 @@
 #!/usr/bin/env stack
 {- stack
-    --resolver lts-18.28
+    --resolver lts-23.28
     script
     --package aeson
     --package aeson-qq
@@ -13,16 +13,15 @@
 -}
 --
 -- This example shows how to integrate aeson-match-qq with hspec-wai.
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# OPTIONS_GHC -Wall #-}
 module Main (main) where
 
-import           Aeson.Match.QQ (Matcher, match, qq)
+import           Aeson.Match.QQ (Matcher, match, prettyError, qq)
 import qualified Data.Aeson as Aeson
 import           Data.Aeson.QQ (aesonQQ)
-import qualified Data.Text.Lazy as Text.Lazy
-import qualified Data.Text.Lazy.Encoding as Text.Lazy
 import           Network.HTTP.Types (ok200)
 import           Network.Wai (Application, responseLBS)
 import           Test.Hspec (Spec, hspec, it)
@@ -54,7 +53,7 @@ spec =
           |]
         }
 
-matchJson :: Matcher Aeson.Value -> MatchBody
+matchJson :: Matcher names -> MatchBody
 matchJson val = MatchBody matcher
  where
   matcher _headers body = do
@@ -66,8 +65,7 @@ matchJson val = MatchBody matcher
         Nothing
    where
     pp failures =
-      foldMap (\line -> line <> "\n") $
-        fmap (Text.Lazy.unpack . Text.Lazy.decodeUtf8 . Aeson.encode) failures
+      foldMap (\err -> prettyError err <> "\n") failures
 
 app :: Application
 app _req resf =

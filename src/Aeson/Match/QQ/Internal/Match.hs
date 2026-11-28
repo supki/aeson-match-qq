@@ -8,7 +8,7 @@
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE ViewPatterns #-}
 module Aeson.Match.QQ.Internal.Match
-  ( match
+  ( matchAST
   , Error(..)
   , TypeMismatch(..)
   , Mismatch(..)
@@ -56,19 +56,19 @@ import Text.PrettyPrint.HughesPJClass qualified as PP (Pretty(..))
 
 import Aeson.Match.QQ.Internal.AesonUtils qualified as AesonUtils (pp)
 import Aeson.Match.QQ.Internal.Box (Box(..), Array)
-import Aeson.Match.QQ.Internal.PrettyPrint qualified as Matcher (pp)
-import Aeson.Match.QQ.Internal.Value (Matcher(..), embed)
+import Aeson.Match.QQ.Internal.PrettyPrint qualified as MatcherAST (pp)
+import Aeson.Match.QQ.Internal.Value (MatcherAST(..), embed)
 import Aeson.Match.QQ.Internal.Type (Type(..))
 
 
--- | Test if a 'Matcher' matches a 'Aeson.Value'.
-match
-  :: Matcher
+-- | Test if a 'MatcherAST' matches a 'Aeson.Value'.
+matchAST
+  :: MatcherAST
   -> Aeson.Value
   -> Either (NonEmpty Error) (HashMap Text Aeson.Value)
      -- ^ Either a non-empty list of errors, or a mapping
      -- from named _holes to their values.
-match matcher0 given0 =
+matchAST matcher0 given0 =
   validationToEither (go [] matcher0 given0)
  where
   go path matcher given = do
@@ -177,7 +177,7 @@ sigTypeMatch type_ nullable val =
 matchArrayUO
   :: Validation (NonEmpty Error) (HashMap Text Aeson.Value)
   -> [PathElem]
-  -> Array Matcher
+  -> Array MatcherAST
   -> Vector Aeson.Value
   -> Validation (NonEmpty Error) (HashMap Text Aeson.Value)
 matchArrayUO mismatched path Box {values, extra} xs = do
@@ -195,7 +195,7 @@ matchArrayUO mismatched path Box {values, extra} xs = do
       | length ivs < length values ->
         mismatched
       -- If there are some members of `xs` that aren't matched by
-      -- anything in `values`, we check if the 'Matcher' allows for
+      -- anything in `values`, we check if the 'MatcherAST' allows for
       -- extra values.
       | length ivs < length xs && not extra -> do
         let is = Set.fromList (map fst ivs)
@@ -208,7 +208,7 @@ matchArrayUO mismatched path Box {values, extra} xs = do
     imapMaybe matchingIndex is
    where
     matchingIndex i x =
-      case match knownValue x of
+      case matchAST knownValue x of
         Left _ ->
           Nothing
         Right vs ->
@@ -234,7 +234,7 @@ instance Ord I where
 
 mismatch
   :: [PathElem]
-  -> Matcher
+  -> MatcherAST
   -> Aeson.Value
   -> Validation (NonEmpty Error) a
 mismatch (Path . reverse -> path) matcher given =
@@ -243,7 +243,7 @@ mismatch (Path . reverse -> path) matcher given =
 mistype
   :: [PathElem]
   -> Type
-  -> Matcher
+  -> MatcherAST
   -> Aeson.Value
   -> Validation (NonEmpty Error) a
 mistype (Path . reverse -> path) expected matcher given =
@@ -320,7 +320,7 @@ instance PP.Pretty Error where
 data TypeMismatch = MkTypeMismatch
   { path     :: Path
   , expected :: Type
-  , matcher  :: Matcher
+  , matcher  :: MatcherAST
   , given    :: Aeson.Value
   } deriving (Show, Eq)
 
@@ -330,7 +330,7 @@ instance PP.Pretty TypeMismatch where
       [ PP.hsep ["expected:", PP.pPrint expected]
       , PP.hsep ["  actual:", PP.pPrint (typeJOf given)]
       , PP.hsep ["    path:", PP.pPrint path]
-      , PP.hsep [" matcher:", Matcher.pp matcher]
+      , PP.hsep [" matcher:", MatcherAST.pp matcher]
       , PP.hsep ["   given:", AesonUtils.pp given]
       ]
 
@@ -375,7 +375,7 @@ typeJOf = \case
 -- | This error type covers the case where the type matches but the value does not.
 data Mismatch = MkMismatch
   { path    :: Path
-  , matcher :: Matcher
+  , matcher :: MatcherAST
   , given   :: Aeson.Value
   } deriving (Show, Eq)
 
@@ -383,7 +383,7 @@ instance PP.Pretty Mismatch where
   pPrint MkMismatch {..} =
     PP.vcat
       [ PP.hsep ["   path:", PP.pPrint path]
-      , PP.hsep ["matcher:", Matcher.pp matcher]
+      , PP.hsep ["matcher:", MatcherAST.pp matcher]
       , PP.hsep ["  given:", AesonUtils.pp given]
       ]
 

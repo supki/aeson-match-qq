@@ -26,12 +26,12 @@ import Data.Text (Text)
 import Text.PrettyPrint ((<+>))
 import Text.PrettyPrint qualified as PP
 
-import Aeson.Match.QQ.Internal.Value (Matcher(..))
+import Aeson.Match.QQ.Internal.Value (MatcherAST(..))
 import Aeson.Match.QQ.Internal.Box (Box(..), Array, Object)
 import Aeson.Match.QQ.Internal.Type (Type(..))
 
 
-pp :: Matcher -> PP.Doc
+pp :: MatcherAST -> PP.Doc
 pp value =
   PP.vcat
     [ "[qq|"
@@ -39,7 +39,7 @@ pp value =
     , "|]"
     ]
 
-rValue :: Matcher -> PP.Doc
+rValue :: MatcherAST -> PP.Doc
 rValue = \case
   Null ->
     rNull
@@ -87,7 +87,7 @@ rStringCI str =
     , rString (CI.original str)
     ]
 
-rArray :: Array Matcher -> PP.Doc
+rArray :: Array MatcherAST -> PP.Doc
 rArray Box {values, extra} =
   case toList values of
     [] ->
@@ -98,14 +98,14 @@ rArray Box {values, extra} =
         map (\x' -> "," <+> rValue x') xs <>
         [bool PP.empty ", ..." extra, "]"]
 
-rArrayUO :: Array Matcher -> PP.Doc
+rArrayUO :: Array MatcherAST -> PP.Doc
 rArrayUO box =
   PP.vcat
     [ "(unordered)"
     , rArray box
     ]
 
-rObject :: Object Matcher -> PP.Doc
+rObject :: Object MatcherAST -> PP.Doc
 rObject Box {values, extra} =
   case toKeyValues values of
     [] ->
@@ -129,7 +129,7 @@ toKeyValues :: (Ord k, Foldable t) => HashMap k (t v) -> [(k, v)]
 toKeyValues =
   traverse toList <=< List.sortOn fst . HashMap.toList
 
-rSig :: Type -> Bool -> Matcher -> PP.Doc
+rSig :: Type -> Bool -> MatcherAST -> PP.Doc
 rSig type_ nullable val =
   rValue val <+> ((":" <+> rType type_) <> bool PP.empty "?" nullable)
  where
@@ -158,7 +158,7 @@ rExt :: Aeson.Value -> PP.Doc
 rExt =
   fromString . Text.unpack . Text.decodeUtf8 . ByteString.Lazy.toStrict . Aeson.encode
 
-simpleValue :: Matcher -> Bool
+simpleValue :: MatcherAST -> Bool
 simpleValue = \case
   Null {} ->
     True
